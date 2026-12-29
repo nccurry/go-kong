@@ -15,6 +15,7 @@ go-kong is a Go client library for accessing Mashape's [Kong API](https://getkon
     * [Node](#node)
     * [Cluster](*cluster)
     * [Apis](#apis)  
+    * [Services and Routes](#services-and-routes)
     * [Consumers](#consumers)
     * [Plugins](#plugins)
     * [Consumers Plugins](#consumers-plugins)
@@ -226,6 +227,58 @@ type ApisGetAllOptions struct {
 	Offset      string `url:"offset,omitempty"`      
 }
 ```
+
+#### Services and Routes ####
+
+In Kong 0.13, a Service describes the upstream application and a Route
+selects which requests reach it. The older `client.Apis` remains available.
+To create a service and attach a route by service name:
+
+```go
+func addOrders(client *kong.Client) error {
+    resp, err := client.Services.Post(&kong.Service{
+        Name: "orders",
+        URL:  "https://orders.example.org/v1",
+    })
+    if resp != nil {
+        resp.Body.Close()
+    }
+    if err != nil {
+        return err
+    }
+
+    strip := false
+    resp, err = client.Services.Routes.Post("orders", &kong.Route{
+        Paths:     []string{"/orders"},
+        StripPath: &strip,
+    })
+    if resp != nil {
+        resp.Body.Close()
+    }
+    return err
+}
+```
+
+| Operation | Client method |
+| --- | --- |
+| List a page | `client.Services.GetAll(opt)`, `client.Routes.GetAll(opt)` |
+| Retrieve | `client.Services.Get(nameOrID)`, `client.Routes.Get(id)` |
+| Create | `client.Services.Post(service)`, `client.Routes.Post(route)` |
+| Update | `client.Services.Patch(service)`, `client.Routes.Patch(route)` |
+| Delete | `client.Services.Delete(nameOrID)`, `client.Routes.Delete(id)` |
+| List or create routes for a service | `client.Services.Routes.GetAll(nameOrID, opt)`, `client.Services.Routes.Post(nameOrID, route)` |
+| Retrieve or update the service behind a route | `client.Routes.GetService(id)`, `client.Routes.PatchService(id, service)` |
+
+Pass `nil` to list the first page, or set `Size` and `Offset` on
+`kong.ServicesGetAllOptions` or `kong.RoutesGetAllOptions`. Use the returned
+page's `Offset` for the next request until it is empty.
+
+For `client.Routes.Post`, set `route.Service = &kong.ServiceReference{ID: serviceID}`.
+To move a route to another service, set the new reference and use
+`client.Routes.Patch`. Supply the route ID for a route update, or a service
+name or ID for a service update. The service ID takes precedence when renaming.
+Pointer fields let you send explicit zero or false values, such as zero
+retries or `strip_path: false`. Nil fields are omitted.
 
 #### Consumers ####
 
