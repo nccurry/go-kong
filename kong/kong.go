@@ -40,6 +40,8 @@ type Client struct {
 	Node      *NodeService
 	Cluster   *ClusterService
 	Apis      *ApisService
+	Services  *ServicesService
+	Routes    *RoutesService
 	Upstreams *UpstreamsService
 	Targets   *TargetsService
 	Consumers *ConsumersService
@@ -105,6 +107,11 @@ func NewClient(httpClient *http.Client, baseURLStr string) (*Client, error) {
 		service: &c.common,
 		Plugins: (*ApisPluginsService)(&c.common),
 	}
+	c.Services = &ServicesService{
+		service: &c.common,
+		Routes:  &ServicesRoutesService{&c.common},
+	}
+	c.Routes = &RoutesService{&c.common}
 	c.Upstreams = &UpstreamsService{
 		service: &c.common,
 	}
